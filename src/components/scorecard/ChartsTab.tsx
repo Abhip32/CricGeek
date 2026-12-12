@@ -46,6 +46,31 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
 
   const isLoading = isManhattanLoading || isWormLoading;
 
+  // Calculate Worm Chart Dimensions & Scaling (kept above early returns to satisfy Rules of Hooks)
+  const wormMaxOvers = Math.max(
+    20,
+    ...wormTrajectories.map(t => Math.max(0, ...(t.trajectory || []).map(p => p.over)))
+  );
+  const wormMaxScore = Math.max(
+    100,
+    ...wormTrajectories.map(t => Math.max(0, ...(t.trajectory || []).map(p => p.score)))
+  );
+
+  const scoreTicks = useMemo(() => {
+    const maxVal = wormMaxScore + 20;
+    const step = maxVal > 350 ? 100 : 50;
+    const ticks: number[] = [];
+    for (let s = 0; s <= maxVal; s += step) ticks.push(s);
+    return ticks;
+  }, [wormMaxScore]);
+
+  const overTicks = useMemo(() => {
+    const step = wormMaxOvers > 120 ? 25 : wormMaxOvers > 70 ? 20 : wormMaxOvers > 40 ? 10 : 5;
+    const ticks: number[] = [];
+    for (let ov = step; ov <= wormMaxOvers; ov += step) ticks.push(ov);
+    return ticks;
+  }, [wormMaxOvers]);
+
   if (isLoading && !manhattanData && !wormData) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -82,15 +107,6 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
   const paddingBottom = 30;
   const chartWidth = Math.max(500, oversList.length * (barWidth + gap) + paddingLeft + 30);
 
-  // Calculate Worm Chart Dimensions & Scaling
-  const wormMaxOvers = Math.max(
-    20,
-    ...wormTrajectories.map(t => Math.max(...(t.trajectory || []).map(p => p.over)))
-  );
-  const wormMaxScore = Math.max(
-    100,
-    ...wormTrajectories.map(t => Math.max(...(t.trajectory || []).map(p => p.score)))
-  );
   const wormWidth = 650;
   const wormHeight = 220;
   const wormPaddingLeft = 40;
@@ -99,21 +115,6 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
   const wormPaddingRight = 20;
 
   const trajectoryColors = ['#DC2626', '#2563EB', '#059669', '#7C3AED'];
-
-  const scoreTicks = useMemo(() => {
-    const maxVal = wormMaxScore + 20;
-    const step = maxVal > 350 ? 100 : 50;
-    const ticks: number[] = [];
-    for (let s = 0; s <= maxVal; s += step) ticks.push(s);
-    return ticks;
-  }, [wormMaxScore]);
-
-  const overTicks = useMemo(() => {
-    const step = wormMaxOvers > 120 ? 25 : wormMaxOvers > 70 ? 20 : wormMaxOvers > 40 ? 10 : 5;
-    const ticks: number[] = [];
-    for (let ov = step; ov <= wormMaxOvers; ov += step) ticks.push(ov);
-    return ticks;
-  }, [wormMaxOvers]);
 
   const formatInningsLabel = (team?: string, period?: string, idx?: number, totalCount?: number) => {
     if (!team) return period || `Inn ${(idx ?? 0) + 1}`;
