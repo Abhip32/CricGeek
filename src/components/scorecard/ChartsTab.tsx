@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useManhattan, useWorm } from '@/hooks/useCricketQueries';
 import { ManhattanInnings, WormTrajectory } from '@/types/match';
 import { BarChart2, TrendingUp, CircleAlert, Info } from 'lucide-react';
@@ -17,6 +17,11 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
   const [activeChart, setActiveChart] = useState<'both' | 'manhattan' | 'worm'>('both');
   const [selectedInning, setSelectedInning] = useState<number>(0);
   const [hoveredOver, setHoveredOver] = useState<any | null>(null);
+
+  useEffect(() => {
+    setSelectedInning(0);
+    setHoveredOver(null);
+  }, [matchUrl]);
 
   // Extract Manhattan innings
   const manhattanInnings: ManhattanInnings[] = useMemo(() => {
@@ -95,6 +100,29 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
 
   const trajectoryColors = ['#DC2626', '#2563EB', '#059669', '#7C3AED'];
 
+  const scoreTicks = useMemo(() => {
+    const maxVal = wormMaxScore + 20;
+    const step = maxVal > 350 ? 100 : 50;
+    const ticks: number[] = [];
+    for (let s = 0; s <= maxVal; s += step) ticks.push(s);
+    return ticks;
+  }, [wormMaxScore]);
+
+  const overTicks = useMemo(() => {
+    const step = wormMaxOvers > 70 ? 20 : wormMaxOvers > 40 ? 10 : 5;
+    const ticks: number[] = [];
+    for (let ov = step; ov <= wormMaxOvers; ov += step) ticks.push(ov);
+    return ticks;
+  }, [wormMaxOvers]);
+
+  const formatInningsLabel = (team?: string, period?: string, idx?: number, totalCount?: number) => {
+    if (!team) return period || `Inn ${(idx ?? 0) + 1}`;
+    if ((totalCount || 0) > 2 && period) {
+      return `${team} (${period.replace(/\s*innings/i, '')})`;
+    }
+    return team;
+  };
+
   return (
     <div className="space-y-6">
       {/* Chart View Mode Controls */}
@@ -161,7 +189,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                           : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 active:bg-slate-200'
                       }`}
                     >
-                      {inn.team || inn.period || `Inn ${idx + 1}`}
+                      {formatInningsLabel(inn.team, inn.period, idx, manhattanInnings.length)}
                     </button>
                   ))}
                 </div>
@@ -332,7 +360,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                     className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: trajectoryColors[idx % trajectoryColors.length] }}
                   />
-                  <span>{t.team || t.period || `Team ${idx + 1}`}</span>
+                  <span>{formatInningsLabel(t.team, t.period, idx, wormTrajectories.length)}</span>
                 </div>
               ))}
             </div>
@@ -346,8 +374,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                 className="w-full h-auto overflow-visible"
               >
                 {/* Horizontal Score Grid lines */}
-                {[0, 50, 100, 150, 200, 250].map((score) => {
-                  if (score > wormMaxScore + 20) return null;
+                {scoreTicks.map((score) => {
                   const y =
                     wormPaddingTop +
                     (wormHeight - (score / (wormMaxScore + 20)) * wormHeight);
@@ -378,8 +405,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                 })}
 
                 {/* Vertical Over Grid lines */}
-                {[5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((over) => {
-                  if (over > wormMaxOvers) return null;
+                {overTicks.map((over) => {
                   const x =
                     wormPaddingLeft +
                     (over / wormMaxOvers) * (wormWidth - wormPaddingLeft - wormPaddingRight);
@@ -434,9 +460,9 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                         strokeLinejoin="round"
                       />
 
-                      {/* Wicket dots */}
+                      {/* Wicket dots (only on overs where a wicket actually fell) */}
                       {points
-                        .filter(p => p.wickets > 0)
+                        .filter((p, idx) => idx > 0 && p.wickets > (points[idx - 1]?.wickets || 0))
                         .map((pt, pIdx) => {
                           const x =
                             wormPaddingLeft +
