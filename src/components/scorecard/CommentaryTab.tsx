@@ -44,17 +44,9 @@ export const CommentaryTab: React.FC<CommentaryTabProps> = ({
   const filteredList = useMemo(() => {
     let list = [...rawList];
 
-    // Ensure list matches requested sortOrder
-    if (list.length > 1) {
-      const firstOver = Number(list[0].over) || 0;
-      const lastOver = Number(list[list.length - 1].over) || 0;
-      const isCurrentlyAsc = firstOver < lastOver;
-
-      if (sortOrder === 'desc' && isCurrentlyAsc) {
-        list.reverse();
-      } else if (sortOrder === 'asc' && !isCurrentlyAsc) {
-        list.reverse();
-      }
+    // Backend returns commentary newest-first ('desc'); only reverse when 'asc' is requested
+    if (sortOrder === 'asc') {
+      list.reverse();
     }
 
     if (selectedOver !== null) {
