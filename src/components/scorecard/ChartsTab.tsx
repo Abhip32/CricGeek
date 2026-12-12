@@ -109,7 +109,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
   }, [wormMaxScore]);
 
   const overTicks = useMemo(() => {
-    const step = wormMaxOvers > 70 ? 20 : wormMaxOvers > 40 ? 10 : 5;
+    const step = wormMaxOvers > 120 ? 25 : wormMaxOvers > 70 ? 20 : wormMaxOvers > 40 ? 10 : 5;
     const ticks: number[] = [];
     for (let ov = step; ov <= wormMaxOvers; ov += step) ticks.push(ov);
     return ticks;
@@ -118,7 +118,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
   const formatInningsLabel = (team?: string, period?: string, idx?: number, totalCount?: number) => {
     if (!team) return period || `Inn ${(idx ?? 0) + 1}`;
     if ((totalCount || 0) > 2 && period) {
-      return `${team} (${period.replace(/\s*innings/i, '')})`;
+      return `${team} • ${period.replace(/\s*innings/i, ' Inn')}`;
     }
     return team;
   };
@@ -199,7 +199,10 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
 
           {/* SVG Manhattan Chart */}
           <div className="p-4 sm:p-5 overflow-x-auto no-scrollbar">
-            <div className="min-w-[500px] relative">
+            <div
+              className="relative"
+              style={{ minWidth: `${Math.max(540, oversList.length * 16)}px` }}
+            >
               <svg
                 viewBox={`0 0 ${chartWidth} ${chartHeight + paddingBottom}`}
                 className="w-full h-auto overflow-visible"
@@ -277,7 +280,7 @@ export const ChartsTab: React.FC<ChartsTabProps> = ({ matchUrl, scoreData }) => 
                       )}
 
                       {/* Over Label under the axis */}
-                      {(item.over % 5 === 0 || item.over === 1 || item.over === oversList.length) && (
+                      {(item.over % (oversList.length > 90 ? 10 : 5) === 0 || item.over === 1 || item.over === oversList.length) && (
                         <text
                           x={x + barWidth / 2}
                           y={chartHeight + 16}

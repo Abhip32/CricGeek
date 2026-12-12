@@ -48,34 +48,58 @@ export const OverSummariesStrip: React.FC<OverSummariesStripProps> = ({
 
       {/* Horizontal Scrollable Over Chips Track */}
       <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-none pb-1 touch-pan-x overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-        {oversData.overs.map((ov) => {
-          const isSelected = selectedOver === ov.overNumber;
-          return (
-            <button
-              key={`${ov.period}_${ov.overNumber}`}
-              onClick={() => onSelectOver && onSelectOver(isSelected ? null : ov.overNumber)}
-              className={`flex-shrink-0 p-2.5 rounded-xl text-left transition-all border cursor-pointer ${
-                isSelected
-                  ? 'bg-red-600 text-white border-red-600 shadow-sm scale-[1.02]'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              {/* Over & Run stats header */}
-              <div className="flex items-center justify-between gap-3 text-xs mb-1.5">
-                <span className="font-black">Over {ov.overNumber}</span>
-                <span className={`text-[11px] font-bold font-mono ${isSelected ? 'text-white' : 'text-slate-700'}`}>
-                  {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
-                </span>
-                {ov.wickets > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded text-[10px] font-black uppercase tracking-wider ${
-                      isSelected ? 'bg-white text-red-600' : 'bg-red-600 text-white'
-                    }`}
-                  >
-                    {ov.wickets} {ov.wickets === 1 ? 'Wkt' : 'Wkts'}
-                  </span>
+        {(() => {
+          const uniquePeriods = new Set(oversData.overs.map((o) => o.period).filter(Boolean));
+          const hasMultipleInnings = uniquePeriods.size > 1;
+
+          return oversData.overs.map((ov, idx) => {
+            const isSelected = selectedOver === ov.overNumber;
+            const prevPeriod = idx > 0 ? oversData.overs[idx - 1].period : ov.period;
+            const isInningsBoundary = hasMultipleInnings && idx > 0 && prevPeriod !== ov.period;
+            const shortPeriod = ov.period ? ov.period.replace(/\s*innings/i, ' Inn') : '';
+
+            return (
+              <React.Fragment key={`${ov.period}_${ov.overNumber}`}>
+                {isInningsBoundary && (
+                  <div className="flex-shrink-0 h-14 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
                 )}
-              </div>
+                <button
+                  onClick={() => onSelectOver && onSelectOver(isSelected ? null : ov.overNumber)}
+                  className={`flex-shrink-0 p-2.5 rounded-xl text-left transition-all border cursor-pointer ${
+                    isSelected
+                      ? 'bg-red-600 text-white border-red-600 shadow-sm scale-[1.02]'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {/* Over & Run stats header */}
+                  <div className="flex items-center justify-between gap-2.5 text-xs mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-black">Over {ov.overNumber}</span>
+                      {hasMultipleInnings && shortPeriod && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+                            isSelected
+                              ? 'bg-red-800 text-white'
+                              : 'bg-slate-200/80 text-slate-600'
+                          }`}
+                        >
+                          {shortPeriod}
+                        </span>
+                      )}
+                    </div>
+                    <span className={`text-[11px] font-bold font-mono ${isSelected ? 'text-white' : 'text-slate-700'}`}>
+                      {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
+                    </span>
+                    {ov.wickets > 0 && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded text-[10px] font-black uppercase tracking-wider ${
+                          isSelected ? 'bg-white text-red-600' : 'bg-red-600 text-white'
+                        }`}
+                      >
+                        {ov.wickets} {ov.wickets === 1 ? 'Wkt' : 'Wkts'}
+                      </span>
+                    )}
+                  </div>
 
               {/* Ball breakdown chips */}
               <div className="flex items-center gap-1">
@@ -107,9 +131,11 @@ export const OverSummariesStrip: React.FC<OverSummariesStripProps> = ({
                   {ov.bowler}
                 </div>
               )}
-            </button>
-          );
-        })}
+                </button>
+              </React.Fragment>
+            );
+          });
+        })()}
       </div>
     </div>
   );
